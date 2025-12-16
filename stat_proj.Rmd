@@ -1,0 +1,139 @@
+---
+title: "project"
+author: "Mark Frankli"
+date: "2025-11-24"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+install.packages("AmesHousing")
+library(AmesHousing)
+install.packages("e1071")
+library(e1071)
+install.packages("car")
+library(car)
+library(MASS)
+install.packages("corrplot")
+library(corrplot)
+```
+
+1.  
+
+```{r}
+data <- make_ames()
+head(data)
+```
+
+## Including Plots
+
+You can also embed plots, for example:
+
+```{r}
+str(data)
+summary(data)
+```
+
+```{r}
+colSums(is.na(data))
+```
+```{r}
+numeric_vars <- names(data)[sapply(data, function(x) is.numeric(x) || is.integer(x))]
+cat_vars <- names(data)[sapply(data, is.factor)]
+
+for (col in numeric_vars) {
+    hist(data[[col]],
+         main = paste("Histogram of", col),
+         xlab = col)
+}
+
+for (col in cat_vars) {
+    barplot(table(data[[col]]),
+            main = paste("Barplot of", col),
+            las = 2)
+}
+```
+```{r}
+for (col in numeric_vars) {
+    plot(data[[col]], data$Sale_Price,
+         main = paste("Sale Price vs", col),
+         xlab = col, ylab = "Sale Price")
+}
+
+for (col in cat_vars) {
+    boxplot(data$Sale_Price ~ data[[col]],
+            main = paste("Sale Price by", col),
+            xlab = col, ylab = "Sale Price",
+            las = 2,      
+            cex.axis = 0.6) 
+}
+```
+
+```{r}
+numeric_df <- data[, sapply(data, is.numeric)]
+corrplot(cor(numeric_df, use="pairwise.complete.obs"),
+         method="color",
+         tl.cex = 0.5) 
+```
+```{r}
+num_vars <- names(data)[sapply(data, is.numeric)]
+num_vars <- setdiff(num_vars, c("Sale_Price", "Gr_Liv_Area"))
+formula_num <- as.formula(
+  paste("Sale_Price ~", paste(num_vars, collapse = " + "))
+)
+model_full <- lm(formula_num, data = data)
+
+vif_values <- vif(model_full)
+vif_values
+```
+```{r}
+num_vars <- sapply(data, is.numeric)
+skew_values <- sapply(data[, num_vars], skewness)
+
+skew_values
+```
+```{r}
+skewed_cols <- names(skew_values[abs(skew_values) > 1])
+
+for (col in skewed_cols) {
+  data[[paste0("log_", col)]] <- log(data[[col]] + 1)
+}
+data <- data[, !(names(data) %in% skewed_cols)]
+head(data)
+```
+
+```{r}
+model_full <- lm(log_Sale_Price ~ ., data = data)
+model_step <- stepAIC(model_full, direction = "both", trace = TRUE)
+summary(model_step)
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
