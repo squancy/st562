@@ -37,6 +37,7 @@ summary(data)
 ```{r}
 colSums(is.na(data))
 ```
+
 ```{r}
 numeric_vars <- names(data)[sapply(data, function(x) is.numeric(x) || is.integer(x))]
 cat_vars <- names(data)[sapply(data, is.factor)]
@@ -53,6 +54,7 @@ for (col in cat_vars) {
             las = 2)
 }
 ```
+
 ```{r}
 for (col in numeric_vars) {
     plot(data[[col]], data$Sale_Price,
@@ -75,6 +77,7 @@ corrplot(cor(numeric_df, use="pairwise.complete.obs"),
          method="color",
          tl.cex = 0.5) 
 ```
+
 ```{r}
 num_vars <- names(data)[sapply(data, is.numeric)]
 num_vars <- setdiff(num_vars, c("Sale_Price", "Gr_Liv_Area"))
@@ -86,12 +89,14 @@ model_full <- lm(formula_num, data = data)
 vif_values <- vif(model_full)
 vif_values
 ```
+
 ```{r}
 num_vars <- sapply(data, is.numeric)
 skew_values <- sapply(data[, num_vars], skewness)
 
 skew_values
 ```
+
 ```{r}
 skewed_cols <- names(skew_values[abs(skew_values) > 1])
 
@@ -104,36 +109,43 @@ head(data)
 
 ```{r}
 model_full <- lm(log_Sale_Price ~ ., data = data)
-model_step <- stepAIC(model_full, direction = "both", trace = TRUE)
+model_step <- stepAIC(model_full, direction = "both", trace = FALSE)
 summary(model_step)
 ```
 
+```{r}
+par(mfrow = c(2, 2))
 
+plot(model_full)
+par(mfrow = c(1, 1))
+res <- residuals(model_full)
 
+hist(res, breaks = 40, col = "lightgray",
+     main = "Histogram of Residuals",
+     xlab = "Residuals")
+lines(density(res), col = "blue", lwd = 2)
 
+qqPlot(model_full,
+       main = "QQ Plot of Residuals",
+       pch = 19, col = "darkred")
 
+avPlots(model_full, ask = FALSE)
+```
 
+```{r}
+anova_final <- Anova(model_full, type = 2)
+anova_final
+```
 
+```{r}
+full <- model_full
+reduced <- update(full, . ~ . - BsmtFin_SF_1 - log_Pool_Area - log_Misc_Val - Fence)
+anova(reduced, full)
+```
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+```{r}
+fit_var <- lm(abs(residuals(model_full)) ~ fitted(model_full))
+w <- 1 / (fit_var$fitted.values^2)
+model_wls_full <- lm(formula(model_full), data=data, weights=w)
+summary(model_wls_full)
+```
